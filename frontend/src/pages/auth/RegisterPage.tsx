@@ -1,19 +1,123 @@
 
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../../components/auth/AuthLayout'
 import GoogleSignInButton from '../../components/auth/GoogleSignInButton'
 
+type RegisterApiResponse = {
+  id?: string
+  message?: string
+  error?: string
+  detail?: string
+}
+
 function RegisterPage() {
+  const navigate = useNavigate()
+
   const [role, setRole] = useState<'RENTER' | 'PROVIDER'>('RENTER')
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
   const handleGoogleSignup = () => {
     console.log('Google registration will be connected next')
   }
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
     event.preventDefault()
-    console.log('Registration will be connected to backend')
+
+    setError('')
+
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
+
+    setLoading(true)
+
+    try {
+      // Step 1: Register the user
+      const registerResponse = await fetch(
+        'http://localhost:8081/api/v1/auth/register',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            fullName,
+            email,
+            password,
+            role,
+          }),
+        }
+      )
+
+      const registerData: RegisterApiResponse =
+        await registerResponse.json().catch(() => ({}))
+
+      if (!registerResponse.ok) {
+        throw new Error(
+          registerData.message ||
+          registerData.detail ||
+          registerData.error ||
+          'Registration failed. Please try again.'
+        )
+      }
+
+      // Step 2: Automatically log in the newly registered user
+      const loginResponse = await fetch(
+        'http://localhost:8081/api/v1/auth/login',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email,
+            password,
+          }),
+        }
+      )
+
+      const loginData = await loginResponse.json()
+
+      if (!loginResponse.ok) {
+        throw new Error(
+          loginData.message ||
+          'Account created successfully, but automatic login failed. Please sign in.'
+        )
+      }
+
+      // Step 3: Store authentication information
+      localStorage.setItem('accessToken', loginData.accessToken)
+
+      localStorage.setItem(
+        'user',
+        JSON.stringify({
+          id: loginData.id,
+          fullName: loginData.fullName,
+          email: loginData.email,
+        })
+      )
+
+      // Step 4: Navigate to onboarding
+      navigate('/onboarding', { replace: true })
+
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to connect to the server. Please try again.'
+      )
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -32,6 +136,15 @@ function RegisterPage() {
           </span>
           <div className="h-px flex-1 bg-[#E3EAE5]" />
         </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="rounded-xl bg-red-50 p-3 text-sm text-red-700"
+          >
+            {error}
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-5">
 
@@ -75,6 +188,8 @@ function RegisterPage() {
               id="fullName"
               type="text"
               required
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
               autoComplete="name"
               placeholder="Enter your full name"
               className="w-full rounded-xl border border-[#E3EAE5] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#287C70] focus:ring-2 focus:ring-[#287C70]/10"
@@ -89,6 +204,8 @@ function RegisterPage() {
               id="email"
               type="email"
               required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
               autoComplete="email"
               placeholder="you@example.com"
               className="w-full rounded-xl border border-[#E3EAE5] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#287C70] focus:ring-2 focus:ring-[#287C70]/10"
@@ -104,6 +221,8 @@ function RegisterPage() {
               type="password"
               required
               minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
               autoComplete="new-password"
               placeholder="Create a password (minimum 8 characters)"
               className="w-full rounded-xl border border-[#E3EAE5] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#287C70] focus:ring-2 focus:ring-[#287C70]/10"
@@ -119,6 +238,8 @@ function RegisterPage() {
               type="password"
               required
               minLength={8}
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
               autoComplete="new-password"
               placeholder="Re-enter your password"
               className="w-full rounded-xl border border-[#E3EAE5] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#287C70] focus:ring-2 focus:ring-[#287C70]/10"
@@ -127,9 +248,10 @@ function RegisterPage() {
 
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#164C48] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#103C39]"
+            disabled={loading}
+            className="w-full rounded-xl bg-[#164C48] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#103C39] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Create Account
+            {loading ? 'Creating account...' : 'Create Account'}
           </button>
 
         </form>

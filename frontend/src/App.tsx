@@ -14,6 +14,10 @@ import ProviderCTA from './components/landing/ProviderCTA'
 import LoginPage from './pages/auth/LoginPage'
 import RegisterPage from './pages/auth/RegisterPage'
 import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
+import { Navigate } from 'react-router-dom'
+import type { ReactNode } from 'react'
+import DashboardPage from './pages/dashboard/DashboardPage'
+import RenterOnboardingPage from './pages/onboarding/RenterOnboardingPage'
 
 function LandingPage() {
   return (
@@ -32,6 +36,12 @@ function LandingPage() {
   )
 }
 
+function ProtectedRoute({ children }: { children: ReactNode }) {
+  const token = localStorage.getItem('accessToken')
+
+  return token ? <>{children}</> : <Navigate to="/login" replace />
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -40,6 +50,15 @@ function App() {
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/onboarding" element={<RenterOnboardingPage />} />
+        <Route
+  path="/dashboard"
+  element={
+    <ProtectedRoute>
+      <DashboardPage />
+    </ProtectedRoute>
+  }
+/>
       </Routes>
     </BrowserRouter>
   )

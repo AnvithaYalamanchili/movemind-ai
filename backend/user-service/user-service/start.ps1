@@ -1,0 +1,11 @@
+$envFile = Join-Path $PSScriptRoot ".env"
+
+Get-Content $envFile | ForEach-Object {
+    if ($_ -match '^\s*([^#][^=]*)=(.*)$') {
+        $name = $matches[1].Trim()
+        $value = $matches[2].Trim()
+        [Environment]::SetEnvironmentVariable($name, $value, "Process")
+    }
+}
+
+.\mvnw.cmd spring-boot:run

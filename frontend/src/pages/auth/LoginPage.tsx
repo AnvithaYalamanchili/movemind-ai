@@ -1,16 +1,70 @@
 
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import AuthLayout from '../../components/auth/AuthLayout'
 import GoogleSignInButton from '../../components/auth/GoogleSignInButton'
 
 function LoginPage() {
+  const navigate = useNavigate()
+
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+
   const handleGoogleLogin = () => {
     console.log('Google login will be connected next')
   }
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    console.log('Email login will be connected to backend')
+
+    setError('')
+    setIsLoading(true)
+
+    try {
+      const response = await fetch(
+        'http://localhost:8081/api/v1/auth/login',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            email,
+            password,
+          }),
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        throw new Error(data.message || 'Invalid email or password')
+      }
+
+      localStorage.setItem('accessToken', data.accessToken)
+
+      localStorage.setItem(
+        'user',
+        JSON.stringify({
+          id: data.id,
+          fullName: data.fullName,
+          email: data.email,
+        })
+      )
+
+      navigate('/dashboard', { replace: true })
+
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Something went wrong. Please try again.'
+      )
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   return (
@@ -44,6 +98,8 @@ function LoginPage() {
               id="email"
               type="email"
               required
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
               className="w-full rounded-xl border border-[#E3EAE5] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#287C70] focus:ring-2 focus:ring-[#287C70]/10"
             />
@@ -70,16 +126,25 @@ function LoginPage() {
               id="password"
               type="password"
               required
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
               placeholder="Enter your password"
               className="w-full rounded-xl border border-[#E3EAE5] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#287C70] focus:ring-2 focus:ring-[#287C70]/10"
             />
           </div>
 
+          {error && (
+            <p className="text-sm text-red-600" role="alert">
+              {error}
+            </p>
+          )}
+
           <button
             type="submit"
-            className="w-full rounded-xl bg-[#164C48] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#103C39]"
+            disabled={isLoading}
+            className="w-full rounded-xl bg-[#164C48] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#103C39] disabled:cursor-not-allowed disabled:opacity-60"
           >
-            Sign In
+            {isLoading ? 'Signing in...' : 'Sign In'}
           </button>
 
         </form>
