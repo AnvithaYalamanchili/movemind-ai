@@ -7,6 +7,7 @@ import com.movemind.user_service.repository.RenterOnboardingRepository;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.Optional;
 
 @Service
 public class RenterOnboardingService {
@@ -66,4 +67,9 @@ public class RenterOnboardingService {
 
         return repository.save(onboarding);
     }
+
+    public Optional<RenterOnboarding> getOnboarding(String accountId){
+        return repository.findByAccountId(accountId);
+    }
+
 }

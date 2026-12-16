@@ -7,7 +7,7 @@ import com.movemind.user_service.service.RenterOnboardingService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-
+import java.util.Optional;
 import java.util.Map;
 
 @RestController
@@ -29,6 +29,17 @@ public class RenterOnboardingController {
                 "onboardingId", saved.getId(),
                 "onboardingCompleted",saved.isOnboardingCompleted()
         ));
+    }
+
+    @GetMapping
+    public ResponseEntity<Object> getOnboarding(Authentication auth)
+    {
+        String accountId=auth.getName();
+        Optional<RenterOnboarding> result=onboardingService.getOnboarding(accountId);
+        if(result.isPresent()){
+            return ResponseEntity.ok(result.get());
+        }   
+        return ResponseEntity.ok(Map.of("onboardingCompleted",false));
     }
 
 }

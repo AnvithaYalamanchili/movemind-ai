@@ -10,7 +10,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.util.Collection;
 import java.util.Date;
+import java.util.List;
 
 @Service
 public class JwtService {
@@ -27,7 +29,10 @@ public class JwtService {
         this.expirationMs = expirationMs;
     }
 
-    public String generateToken(String accountId, String email) {
+    public String generateToken(
+            String accountId,
+            String email,
+            Collection<String> roles) {
 
         Date now = new Date();
         Date expiration = new Date(now.getTime() + expirationMs);
@@ -35,6 +40,7 @@ public class JwtService {
         return Jwts.builder()
                 .subject(accountId)
                 .claim("email", email)
+                .claim("roles", List.copyOf(roles))
                 .issuedAt(now)
                 .expiration(expiration)
                 .signWith(signingKey)

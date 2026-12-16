@@ -12,6 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+import java.util.stream.Collectors;
+import com.movemind.auth_service.entity.Role;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class LoginService {
@@ -55,9 +59,16 @@ public class LoginService {
                     "Your account is disabled");
         }
 
-        String token = jwtService.generateToken(
-                account.getId(),
-                account.getEmail());
+        Set<String> roles = account.getRoles()
+        .stream()
+        .map(Role::getName)
+        .collect(Collectors.toSet());
+
+String token = jwtService.generateToken(
+        account.getId(),
+        account.getEmail(),
+        roles
+);
 
         return new LoginResponse(
                 token,
